@@ -55,6 +55,7 @@
   .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
   .modal{background:#1e293b;border-radius:14px;padding:20px;max-width:480px;width:100%;max-height:90vh;overflow:auto}
   .step{border-left:3px solid #38bdf8;padding-left:12px;margin:14px 0}
+  .draft-banner{background:#422006;border:1px solid #f59e0b;color:#fde68a;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 </style>
 </head>
 <body>
@@ -63,12 +64,12 @@
 <div id="loginScreen" class="center">
   <div class="card">
     <h1>🚚 SPEEDEL TRIP LOG</h1>
-    <h2 id="loginSubtitle">Transport Daily Sales & Trip Tracking</h2>
-    <label id="lblMobile">Mobile Number</label>
+    <h2>Transport Daily Sales & Trip Tracking</h2>
+    <label>Mobile Number</label>
     <input id="loginMobile" type="tel" placeholder="10-digit mobile">
-    <label id="lblPassword">Password</label>
+    <label>Password</label>
     <input id="loginPassword" type="password" placeholder="Enter password">
-    <button class="btn-primary" id="btnLogin" onclick="doLogin()">LOGIN</button>
+    <button class="btn-primary" onclick="doLogin()">LOGIN</button>
   </div>
 </div>
 
@@ -88,23 +89,28 @@
     </div>
   </div>
 
+  <div id="draftBanner" class="draft-banner hidden">
+    <span>⚠️ Saved trip in progress — complete & submit!</span>
+    <button class="btn-warn btn-sm" onclick="clearDraftConfirm()">Clear Draft</button>
+  </div>
+
   <div class="card" style="max-width:100%">
     <div class="row">
-      <div><label data-i18n="date">Date</label><input id="dDate" type="date"></div>
-      <div><label data-i18n="tripSheet">Trip Sheet No</label><input id="dTripSheet" placeholder="e.g. 0492"></div>
+      <div><label data-i18n="date">Date</label><input id="dDate" type="date" oninput="saveDraft()"></div>
+      <div><label data-i18n="tripSheet">Trip Sheet No</label><input id="dTripSheet" placeholder="e.g. 0492" oninput="saveDraft()"></div>
     </div>
     <div class="row">
-      <div><label data-i18n="vehicle">Vehicle No</label><select id="dVehicle"></select></div>
-      <div><label data-i18n="shipper">Shipper / Customer</label><input id="dShipper" placeholder="e.g. IGP"></div>
+      <div><label data-i18n="vehicle">Vehicle No</label><select id="dVehicle" onchange="saveDraft()"></select></div>
+      <div><label data-i18n="shipper">Shipper / Customer</label><input id="dShipper" placeholder="e.g. IGP" oninput="saveDraft()"></div>
     </div>
 
     <!-- STEP 1 -->
     <div class="step">
       <h2 style="text-align:left;color:#38bdf8" data-i18n="step1">1. Vehicle Start</h2>
       <div class="row">
-        <div><label data-i18n="startKm">Starting KM</label><input id="dStartKm" type="number"></div>
+        <div><label data-i18n="startKm">Starting KM</label><input id="dStartKm" type="number" oninput="saveDraft()"></div>
         <div><label data-i18n="startPlace">Starting Place</label>
-          <div class="row"><input id="dStartPlace" placeholder="Type or GPS">
+          <div class="row"><input id="dStartPlace" placeholder="Type or GPS" oninput="saveDraft()">
             <button class="btn-ghost btn-sm" style="flex:0;min-width:60px" onclick="getGPS('dStartPlace')">📍</button></div>
         </div>
       </div>
@@ -116,7 +122,7 @@
     <div class="step">
       <h2 style="text-align:left;color:#38bdf8" data-i18n="step2">2. Company Reached</h2>
       <div class="row">
-        <div><label data-i18n="companyName">Company Name</label><input id="dReachedPlace" placeholder="e.g. IGP Plant"></div>
+        <div><label data-i18n="companyName">Company Name</label><input id="dReachedPlace" placeholder="e.g. IGP Plant" oninput="saveDraft()"></div>
         <div><label data-i18n="reachedTime">Reached Time</label>
           <div class="row"><input id="dReachedTime" readonly placeholder="Auto time">
             <button class="btn-success btn-sm" style="flex:0;min-width:70px" data-i18n="markBtn" onclick="captureReached()">Mark</button></div>
@@ -129,7 +135,7 @@
       <h2 style="text-align:left;color:#38bdf8" data-i18n="step3">3. LOAD Started</h2>
       <div class="row">
         <div><label data-i18n="tripType">Trip Type</label>
-          <select id="dTripType">
+          <select id="dTripType" onchange="saveDraft()">
             <option value="LOAD" data-i18n="load">LOAD</option>
           </select>
         </div>
@@ -142,7 +148,7 @@
     <div class="status-box unload">
       <h2 style="text-align:left;color:#38bdf8" data-i18n="step4">4. Unloading</h2>
       <label data-i18n="unloadPlace">Unloading Location</label>
-      <div class="row"><input id="dUnloadPlace" placeholder="Type or GPS">
+      <div class="row"><input id="dUnloadPlace" placeholder="Type or GPS" oninput="saveDraft()">
         <button class="btn-ghost btn-sm" style="flex:0;min-width:60px" onclick="getGPS('dUnloadPlace')">📍</button></div>
       <label data-i18n="unloadTime">Unloading Time</label>
       <div class="row"><input id="dUnloadTime" readonly placeholder="Auto time">
@@ -153,9 +159,9 @@
     <div class="step">
       <h2 style="text-align:left;color:#38bdf8" data-i18n="step5">5. End Trip</h2>
       <div class="row">
-        <div><label data-i18n="closeKm">Closing KM</label><input id="dCloseKm" type="number"></div>
+        <div><label data-i18n="closeKm">Closing KM</label><input id="dCloseKm" type="number" oninput="saveDraft()"></div>
         <div><label data-i18n="closePlace">Closing Place</label>
-          <div class="row"><input id="dClosePlace" placeholder="Type or GPS">
+          <div class="row"><input id="dClosePlace" placeholder="Type or GPS" oninput="saveDraft()">
             <button class="btn-ghost btn-sm" style="flex:0;min-width:60px" onclick="getGPS('dClosePlace')">📍</button></div>
         </div>
       </div>
@@ -307,6 +313,51 @@ const API = async (action, params={}) => {
 
 let currentUser = null, vehiclesCache = [], usersCache = [], reportData = [], draft = {}, lang = 'en';
 
+/* ===== DRAFT STORAGE (survives network/browser close/logout) ===== */
+function draftKey(){ return currentUser ? ('speedel_draft_' + currentUser.mobile) : null; }
+function saveDraft(){
+  if (!currentUser) return;
+  const data = {
+    dDate: val('dDate'), dTripSheet: val('dTripSheet'), dShipper: val('dShipper'),
+    dVehicle: val('dVehicle'), dStartKm: val('dStartKm'), dStartPlace: val('dStartPlace'),
+    startInfo: txt('startInfo'), dReachedPlace: val('dReachedPlace'), dReachedTime: val('dReachedTime'),
+    dTripType: val('dTripType'), loadInfo: txt('loadInfo'),
+    dUnloadPlace: val('dUnloadPlace'), dUnloadTime: val('dUnloadTime'),
+    dCloseKm: val('dCloseKm'), dClosePlace: val('dClosePlace'), endInfo: txt('endInfo'), usedKmInfo: txt('usedKmInfo'),
+    draftObj: draft
+  };
+  try { localStorage.setItem(draftKey(), JSON.stringify(data)); } catch(e){}
+}
+function loadDraft(){
+  if (!currentUser) return;
+  const raw = localStorage.getItem(draftKey());
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    if (!d) return;
+    // Only restore if something meaningful was entered
+    const hasData = d.dStartKm || d.dStartPlace || d.dVehicle || d.dShipper || (d.draftObj && d.draftObj.startingTime);
+    if (!hasData) return;
+    document.getElementById('draftBanner').classList.remove('hidden');
+    ['dDate','dTripSheet','dShipper','dVehicle','dStartKm','dStartPlace','startInfo','dReachedPlace','dReachedTime','dTripType','loadInfo','dUnloadPlace','dUnloadTime','dCloseKm','dClosePlace','endInfo','usedKmInfo'].forEach(k=>{
+      const el = document.getElementById(k);
+      if (el && d[k] !== undefined && d[k] !== null) el.value = d[k];
+    });
+    draft = d.draftObj || {};
+  } catch(e){}
+}
+function clearDraft(){
+  if (!currentUser) return;
+  localStorage.removeItem(draftKey());
+  document.getElementById('draftBanner').classList.add('hidden');
+}
+function clearDraftConfirm(){
+  if (!confirm('Clear saved trip draft?')) return;
+  clearDraft(); resetForm();
+}
+function val(id){ const el=document.getElementById(id); return el?el.value:''; }
+function txt(id){ const el=document.getElementById(id); return el?el.textContent:''; }
+
 const I18N = {
   en: {
     appTitle:'🚚 SPEEDEL TRIP LOG', date:'Date', tripSheet:'Trip Sheet No', vehicle:'Vehicle No', shipper:'Shipper / Customer',
@@ -387,10 +438,13 @@ async function changeMyPassword(){
 /* DRIVER */
 async function initDriver(){
   document.getElementById('driverNameBadge').textContent=currentUser.name;
-  document.getElementById('dDate').value=new Date().toISOString().slice(0,10);
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById('dDate').value=today;
   const rv=await API('getVehicles'); vehiclesCache=rv.vehicles||[];
   document.getElementById('dVehicle').innerHTML='<option value="">-- Select --</option>'+vehiclesCache.map(v=>`<option value="${v.number}">${v.number}</option>`).join('');
-  draft={}; resetForm(); renderMyTrips();
+  resetForm();
+  loadDraft(); // ✅ Restore saved draft if any
+  renderMyTrips();
 }
 function resetForm(){
   ['dStartKm','dStartPlace','dReachedPlace','dReachedTime','dUnloadPlace','dUnloadTime','dCloseKm','dClosePlace','dTripSheet','dShipper'].forEach(id=>{
@@ -405,22 +459,26 @@ function captureStart(){
   if(!km||!pl) return toast('Enter start KM & place',true);
   draft.startingKm=km; draft.startingPlace=pl; draft.startingDate=document.getElementById('dDate').value; draft.startingTime=nowStr();
   document.getElementById('startInfo').textContent='✅ '+draft.startingTime;
+  saveDraft();
 }
 function captureReached(){
   const company=document.getElementById('dReachedPlace').value.trim();
   if(!company) return toast('Enter company name',true);
   draft.reachedPlace=company; draft.reachedTime=nowStr();
   document.getElementById('dReachedTime').value=draft.reachedTime;
+  saveDraft();
 }
 function captureLoadStart(){
   draft.loadStartTime=nowStr();
   document.getElementById('loadInfo').textContent='✅ LOAD started: '+draft.loadStartTime;
+  saveDraft();
 }
 function captureUnload(){
   const place=document.getElementById('dUnloadPlace').value.trim();
   if(!place) return toast('Enter unloading place',true);
   draft.unloadPlace=place; draft.unloadTime=nowStr();
   document.getElementById('dUnloadTime').value=draft.unloadTime;
+  saveDraft();
 }
 function captureEnd(){
   const km=document.getElementById('dCloseKm').value, pl=document.getElementById('dClosePlace').value.trim();
@@ -429,12 +487,14 @@ function captureEnd(){
   document.getElementById('endInfo').textContent='✅ '+draft.closingTime;
   const used=Number(km)-Number(draft.startingKm||0);
   if(used>0) document.getElementById('usedKmInfo').textContent='🚚 Used KM: '+used;
+  saveDraft();
 }
 async function getGPS(id){
   navigator.geolocation.getCurrentPosition(async pos=>{
     const {latitude:la,longitude:lo}=pos.coords;
     try{ const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${la}&lon=${lo}`); const j=await r.json(); document.getElementById(id).value=j.display_name||`${la},${lo}`; }
     catch{ document.getElementById(id).value=`${la},${lo}`; }
+    saveDraft();
   });
 }
 async function submitTrip(){
@@ -456,7 +516,10 @@ async function submitTrip(){
   const r=await API('submitTrip',tripData);
   if(!r.ok) return toast(r.msg,true);
   toast('Trip COMPLETED ✅');
-  resetForm(); renderMyTrips();
+  clearDraft(); // ✅ Only now clear saved draft
+  resetForm();
+  document.getElementById('dDate').value=new Date().toISOString().slice(0,10);
+  renderMyTrips();
 }
 async function addSecondLoad(){
   if(!draft.startingKm||!draft.closingTime) return toast('Complete current load first',true);
