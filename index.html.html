@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPEEDEL TRIP LOG</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}
+  body{background:#0f172a;color:#e2e8f0;min-height:100vh}
+  .hidden{display:none!important}
+  .center{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px}
+  .card{background:#1e293b;border-radius:16px;padding:24px;width:100%;max-width:560px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  h1{font-size:22px;color:#38bdf8;text-align:center;margin-bottom:4px}
+  h2{font-size:16px;color:#94a3b8;text-align:center;margin-bottom:20px;font-weight:400}
+  label{display:block;font-size:12px;color:#94a3b8;margin:12px 0 4px;text-transform:uppercase}
+  input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:15px}
+  input:focus,select:focus{outline:none;border-color:#38bdf8}
+  button{padding:12px 16px;border-radius:10px;border:none;font-size:15px;font-weight:600;cursor:pointer}
+  .btn-primary{background:#38bdf8;color:#0f172a;width:100%;margin-top:18px}
+  .btn-ghost{background:#334155;color:#e2e8f0}
+  .btn-success{background:#22c55e;color:#052e16}
+  .btn-warn{background:#f59e0b;color:#422006}
+  .btn-danger{background:#ef4444;color:#fff}
+  .btn-sm{padding:6px 10px;font-size:12px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:140px}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+  .tabs button{background:#334155;color:#cbd5e1;flex:1}
+  .tabs button.active{background:#38bdf8;color:#0f172a}
+  .app{max-width:1100px;margin:0 auto;padding:16px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+  .topbar h1{margin:0;font-size:18px;text-align:left}
+  .badge{background:#334155;padding:4px 10px;border-radius:20px;font-size:12px;color:#94a3b8}
+  .status-box{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:14px;margin:10px 0}
+  .status-box.unload{border-color:#38bdf8;background:#0c4a6e}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+  th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #334155}
+  th{color:#94a3b8;font-size:11px;text-transform:uppercase}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+  .stat{background:#0f172a;border-radius:10px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:22px;color:#38bdf8}
+  .stat small{color:#94a3b8;font-size:11px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#22c55e;color:#052e16;padding:12px 20px;border-radius:10px;font-weight:600;z-index:999}
+  .toast.err{background:#ef4444;color:#fff}
+  .small{font-size:12px;color:#94a3b8}
+  .pill{padding:3px 8px;border-radius:10px;font-size:11px;font-weight:600}
+  .pill.green{background:#052e16;color:#22c55e}
+  .pill.amber{background:#422006;color:#f59e0b}
+  .lang-switch{display:flex;gap:6px}
+  .lang-switch button{background:#334155;color:#cbd5e1;padding:6px 10px;font-size:12px}
+  .lang-switch button.active{background:#38bdf8;color:#0f172a}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+  .modal{background:#1e293b;border-radius:14px;padding:20px;max-width:480px;width:100%;max-height:90vh;overflow:auto}
+  .step{border-left:3px solid #38bdf8;padding-left:12px;margin:14px 0}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="center">
+  <div class="card">
+    <h1>🚚 SPEEDEL TRIP LOG</h1>
+    <h2 id="loginSubtitle">Transport Daily Sales & Trip Tracking</h2>
+    <label id="lblMobile">Mobile Number</label>
+    <input id="loginMobile" type="tel" placeholder="10-digit mobile">
+    <label id="lblPassword">Password</label>
+    <input id="loginPassword" type="password" placeholder="Enter password">
+    <button class="btn-primary" id="btnLogin" onclick="doLogin()">LOGIN</button>
+  </div>
+</div>
+
+<!-- DRIVER -->
+<div id="driverApp" class="app hidden">
+  <div class="topbar">
+    <h1 data-i18n="appTitle">🚚 SPEEDEL TRIP LOG</h1>
+    <div class="row" style="flex:0">
+      <div class="lang-switch">
+        <button data-lang="en" onclick="setLang('en')">EN</button>
+        <button data-lang="ta" onclick="setLang('ta')">தமிழ்</button>
+        <button data-lang="te" onclick="setLang('te')">తెలుగు</button>
+      </div>
+      <span class="badge" id="driverNameBadge"></span>
+      <button class="btn-ghost btn-sm" data-i18n="password" onclick="openPasswordModal()">🔑 Password</button>
+      <button class="btn-ghost btn-sm" data-i18n="logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="card" style="max-width:100%">
+    <div class="row">
+      <div><label data-i18n="date">Date</label><input id="dDate" type="date"></div>
+      <div><label data-i18n="tripSheet">Trip Sheet No</label><input id="dTripSheet" placeholder="e.g. 0492"></div>
+    </div>
+    <div class="row">
+      <div><label data-i18n="vehicle">Vehicle No</label><select id="dVehicle"></select></div>
+      <div><label data-i18n="shipper">Shipper / Customer</label><input id="dShipper" placeholder="e.g. IGP"></div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="step">
+      <h2 style="text-align:left;color:#38bdf8" data-i18n="step1">1. Vehicle Start</h2>
+      <div class="row">
+        <div><label data-i18n="startKm">Starting KM</label><input id="dStartKm" type="number"></div>
+        <div><label data-i18n="startPlace">Starting Place</label>
+          <div class="row"><input id="dStartPlace" placeholder="Type or GPS">
+            <button class="btn-ghost btn-sm" style="flex:0;min-width:60px" onclick="getGPS('dStartPlace')">📍</button></div>
+        </div>
+      </div>
+      <button class="btn-success btn-sm" data-i18n="startBtn" onclick="captureStart()">▶ START</button>
+      <p class="small" id="startInfo"></p>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step">
+      <h2 style="text-align:left;color:#38bdf8" data-i18n="step2">2. Company Reached</h2>
+      <div class="row">
+        <div><label data-i18n="companyName">Company Name</label><input id="dReachedPlace" placeholder="e.g. IGP Plant"></div>
+        <div><label data-i18n="reachedTime">Reached Time</label>
+          <div class="row"><input id="dReachedTime" readonly placeholder="Auto time">
+            <button class="btn-success btn-sm" style="flex:0;min-width:70px" data-i18n="markBtn" onclick="captureReached()">Mark</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step">
+      <h2 style="text-align:left;color:#38bdf8" data-i18n="step3">3. LOAD Started</h2>
+      <div class="row">
+        <div><label data-i18n="tripType">Trip Type</label>
+          <select id="dTripType">
+            <option value="LOAD" data-i18n="load">LOAD</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-warn btn-sm" data-i18n="loadStartBtn" onclick="captureLoadStart()">▶ LOAD START</button>
+      <p class="small" id="loadInfo"></p>
+    </div>
+
+    <!-- STEP 4: UNLOADING -->
+    <div class="status-box unload">
+      <h2 style="text-align:left;color:#38bdf8" data-i18n="step4">4. Unloading</h2>
+      <label data-i18n="unloadPlace">Unloading Location</label>
+      <div class="row"><input id="dUnloadPlace" placeholder="Type or GPS">
+        <button class="btn-ghost btn-sm" style="flex:0;min-width:60px" onclick="getGPS('dUnloadPlace')">📍</button></div>
+      <label data-i18n="unloadTime">Unloading Time</label>
+      <div class="row"><input id="dUnloadTime" readonly placeholder="Auto time">
+        <button class="btn-success btn-sm" style="flex:0;min-width:70px" data-i18n="markBtn" onclick="captureUnload()">Mark</button></div>
+    </div>
+
+    <!-- STEP 5: END -->
+    <div class="step">
+      <h2 style="text-align:left;color:#38bdf8" data-i18n="step5">5. End Trip</h2>
+      <div class="row">
+        <div><label data-i18n="closeKm">Closing KM</label><input id="dCloseKm" type="number"></div>
+        <div><label data-i18n="closePlace">Closing Place</label>
+          <div class="row"><input id="dClosePlace" placeholder="Type or GPS">
+            <button class="btn-ghost btn-sm" style="flex:0;min-width:60px" onclick="getGPS('dClosePlace')">📍</button></div>
+        </div>
+      </div>
+      <button class="btn-success btn-sm" data-i18n="endBtn" onclick="captureEnd()">⏹ END</button>
+      <p class="small" id="endInfo"></p>
+      <p class="small" id="usedKmInfo" style="color:#22c55e;font-weight:600"></p>
+    </div>
+
+    <button class="btn-primary" data-i18n="submit" onclick="submitTrip()">✅ SUBMIT TRIP (COMPLETED)</button>
+    <button class="btn-warn btn-sm" style="width:100%;margin-top:8px" data-i18n="secondLoad" onclick="addSecondLoad()">➕ ADD SECOND LOAD TODAY</button>
+  </div>
+
+  <div class="card" style="max-width:100%;margin-top:14px">
+    <h2 style="text-align:left;color:#38bdf8" data-i18n="myTrips">📋 My Recent Trips</h2>
+    <div id="myTrips" style="overflow-x:auto"></div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="adminApp" class="app hidden">
+  <div class="topbar">
+    <h1>🚚 SPEEDEL TRIP LOG — <span id="adminRole"></span></h1>
+    <div class="row" style="flex:0">
+      <span class="badge" id="adminName"></span>
+      <button class="btn-ghost btn-sm" onclick="openPasswordModal()">🔑 Password</button>
+      <button class="btn-ghost btn-sm" onclick="logout()">Logout</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="active" onclick="showAdminTab('live',this)">Live Trips</button>
+    <button onclick="showAdminTab('vehicles',this)">Vehicles</button>
+    <button onclick="showAdminTab('users',this)">Users</button>
+    <button onclick="showAdminTab('reports',this)">Reports</button>
+  </div>
+  <div id="tab-live">
+    <div class="stat-grid">
+      <div class="stat"><b id="statVehicles">0</b><small>Vehicles</small></div>
+      <div class="stat"><b id="statDrivers">0</b><small>Drivers</small></div>
+      <div class="stat"><b id="statActive">0</b><small>Active Trips</small></div>
+    </div>
+    <div class="card" style="max-width:100%">
+      <h2 style="text-align:left;color:#38bdf8">🚦 Live Vehicle Status</h2>
+      <div id="liveTable" style="overflow-x:auto"></div>
+    </div>
+  </div>
+  <div id="tab-vehicles" class="hidden">
+    <div class="card" style="max-width:100%">
+      <h2 style="text-align:left;color:#38bdf8">➕ Add Vehicle</h2>
+      <div class="row">
+        <div><label>Vehicle Number</label><input id="vNum" placeholder="TN-01-AB-1234"></div>
+        <div><label>Assigned Driver (optional)</label><select id="vDriver"></select></div>
+      </div>
+      <button class="btn-primary" onclick="addVehicle()">Add Vehicle</button>
+      <h2 style="text-align:left;color:#38bdf8;margin-top:20px">🚛 Vehicle List</h2>
+      <div id="vehicleList" style="overflow-x:auto"></div>
+    </div>
+  </div>
+  <div id="tab-users" class="hidden">
+    <div class="card" style="max-width:100%">
+      <h2 style="text-align:left;color:#38bdf8">➕ Add User</h2>
+      <div class="row">
+        <div><label>Name</label><input id="uName"></div>
+        <div><label>Mobile</label><input id="uMobile" type="tel"></div>
+        <div><label>Password</label><input id="uPassword"></div>
+        <div><label>Role</label>
+          <select id="uRole">
+            <option value="DRIVER">DRIVER</option>
+            <option value="ADMIN">ADMIN</option>
+            <option value="MANAGER" id="managerOption" class="hidden">MANAGER</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addUser()">Add User</button>
+      <h2 style="text-align:left;color:#38bdf8;margin-top:20px">👤 Users List</h2>
+      <div id="userList" style="overflow-x:auto"></div>
+    </div>
+  </div>
+  <div id="tab-reports" class="hidden">
+    <div class="card" style="max-width:100%">
+      <h2 style="text-align:left;color:#38bdf8">📊 Daily Sales Report</h2>
+      <div class="row">
+        <div><label>From Date</label><input id="repFrom" type="date"></div>
+        <div><label>To Date</label><input id="repTo" type="date"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn-primary" style="margin:0" onclick="loadReport()">🔍 Load</button>
+        <button class="btn-primary" style="margin:0;background:#22c55e;color:#052e16" onclick="exportExcel()">⬇ Excel</button>
+        <button class="btn-primary" style="margin:0;background:#ef4444;color:#fff" onclick="exportPDF()">⬇ PDF</button>
+      </div>
+      <div id="reportTable" style="overflow-x:auto;margin-top:16px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PASSWORD MODAL -->
+<div id="pwdModal" class="modal-bg hidden">
+  <div class="modal">
+    <h2 style="text-align:left;color:#38bdf8;margin-bottom:12px">🔑 Change My Password</h2>
+    <label>Old Password</label><input id="oldPwd" type="password">
+    <label>New Password</label><input id="newPwd" type="password">
+    <div class="row" style="margin-top:14px">
+      <button class="btn-ghost" onclick="closePasswordModal()">Cancel</button>
+      <button class="btn-primary" style="margin:0" onclick="changeMyPassword()">Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT USER MODAL -->
+<div id="editUserModal" class="modal-bg hidden">
+  <div class="modal">
+    <h2 style="text-align:left;color:#38bdf8;margin-bottom:12px">✏️ Edit User</h2>
+    <input type="hidden" id="euId">
+    <label>Name</label><input id="euName">
+    <label>Mobile</label><input id="euMobile" type="tel">
+    <label>New Password (blank = keep)</label><input id="euPassword" type="password">
+    <label>Status</label>
+    <select id="euStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select>
+    <div class="row" style="margin-top:14px">
+      <button class="btn-ghost" onclick="closeEditUser()">Cancel</button>
+      <button class="btn-primary" style="margin:0" onclick="saveEditUser()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT VEHICLE MODAL -->
+<div id="editVehicleModal" class="modal-bg hidden">
+  <div class="modal">
+    <h2 style="text-align:left;color:#38bdf8;margin-bottom:12px">✏️ Edit Vehicle</h2>
+    <input type="hidden" id="evId">
+    <label>Vehicle No</label><input id="evNum">
+    <label>Driver Mobile</label><input id="evDriver">
+    <label>Status</label>
+    <select id="evStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select>
+    <div class="row" style="margin-top:14px">
+      <button class="btn-ghost" onclick="closeEditVehicle()">Cancel</button>
+      <button class="btn-primary" style="margin:0" onclick="saveEditVehicle()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwLDclRb7ibtlGAizUXiYyJG392OwymoL08zClWuFAjWuwCk5-__pjXD-vVzKil03nAmg/exec';
+const API = async (action, params={}) => {
+  const res = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action, ...params})});
+  return res.json();
+};
+
+let currentUser = null, vehiclesCache = [], usersCache = [], reportData = [], draft = {}, lang = 'en';
+
+const I18N = {
+  en: {
+    appTitle:'🚚 SPEEDEL TRIP LOG', date:'Date', tripSheet:'Trip Sheet No', vehicle:'Vehicle No', shipper:'Shipper / Customer',
+    step1:'1. Vehicle Start', startKm:'Starting KM', startPlace:'Starting Place', startBtn:'▶ START',
+    step2:'2. Company Reached', companyName:'Company Name', reachedTime:'Reached Time', markBtn:'Mark',
+    step3:'3. LOAD Started', tripType:'Trip Type', load:'LOAD', loadStartBtn:'▶ LOAD START',
+    step4:'4. Unloading', unloadPlace:'Unloading Location', unloadTime:'Unloading Time',
+    step5:'5. End Trip', closeKm:'Closing KM', closePlace:'Closing Place', endBtn:'⏹ END',
+    submit:'✅ SUBMIT TRIP (COMPLETED)', secondLoad:'➕ ADD SECOND LOAD TODAY', myTrips:'📋 My Recent Trips',
+    password:'🔑 Password', logout:'Logout'
+  },
+  ta: {
+    appTitle:'🚚 ஸ்பீடல் டிரிப் லாக்', date:'தேதி', tripSheet:'டிரிப் ஷீட் எண்', vehicle:'வாகன எண்', shipper:'சிப்பர் / வாடிக்கையாளர்',
+    step1:'1. வாகனம் தொடங்கு', startKm:'தொடக்க KM', startPlace:'தொடக்க இடம்', startBtn:'▶ தொடங்கு',
+    step2:'2. நிறுவனம் அடைந்தது', companyName:'நிறுவனம் பெயர்', reachedTime:'அடைந்த நேரம்', markBtn:'குறி',
+    step3:'3. லோட் தொடங்கியது', tripType:'டிரிப் வகை', load:'லோட்', loadStartBtn:'▶ லோட் தொடங்கு',
+    step4:'4. இறக்குதல்', unloadPlace:'இறக்கும் இடம்', unloadTime:'இறக்கும் நேரம்',
+    step5:'5. டிரிப் முடிவு', closeKm:'முடிவு KM', closePlace:'முடிவு இடம்', endBtn:'⏹ முடி',
+    submit:'✅ சமர்ப்பி (COMPLETED)', secondLoad:'➕ இரண்டாவது லோட்', myTrips:'📋 என் டிரிப்கள்',
+    password:'🔑 கடவுச்சொல்', logout:'வெளியேறு'
+  },
+  te: {
+    appTitle:'🚚 స్పీడెల్ ట్రిప్ లాగ్', date:'తేదీ', tripSheet:'ట్రిప్ షీట్ నంబర్', vehicle:'వాహన నంబర్', shipper:'షిప్పర్ / కస్టమర్',
+    step1:'1. వాహనం ప్రారంభం', startKm:'ప్రారంభ KM', startPlace:'ప్రారంభ స్థలం', startBtn:'▶ ప్రారంభించు',
+    step2:'2. కంపెనీ చేరుకున్నారు', companyName:'కంపెనీ పేరు', reachedTime:'చేరుకున్న సమయం', markBtn:'మార్క్',
+    step3:'3. లోడ్ ప్రారంభం', tripType:'ట్రిప్ రకం', load:'లోడ్', loadStartBtn:'▶ లోడ్ ప్రారంభించు',
+    step4:'4. అన్‌లోడింగ్', unloadPlace:'అన్‌లోడ్ స్థలం', unloadTime:'అన్‌లోడ్ సమయం',
+    step5:'5. ట్రిప్ ముగింపు', closeKm:'ముగింపు KM', closePlace:'ముగింపు స్థలం', endBtn:'⏹ ముగించు',
+    submit:'✅ సమర్పించు (COMPLETED)', secondLoad:'➕ రెండో లోడ్', myTrips:'📋 నా ట్రిప్‌లు',
+    password:'🔑 పాస్‌వర్డ్', logout:'లాగ్అవుట్'
+  }
+};
+
+function applyLang(l) {
+  lang = l;
+  localStorage.setItem('speedel_lang', l);
+  document.querySelectorAll('.lang-switch button').forEach(b=>b.classList.toggle('active', b.dataset.lang===l));
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.dataset.i18n;
+    if (I18N[l] && I18N[l][k]) {
+      if (el.tagName === 'OPTION') el.textContent = I18N[l][k];
+      else if (el.tagName === 'BUTTON' || el.tagName === 'H1' || el.tagName === 'H2' || el.tagName === 'LABEL' || el.tagName === 'SPAN') el.textContent = I18N[l][k];
+    }
+  });
+}
+function setLang(l) {
+  applyLang(l);
+  if (currentUser) API('updateLanguage', {mobile: currentUser.mobile, language: l});
+}
+applyLang(localStorage.getItem('speedel_lang') || 'en');
+
+function toast(m,err){ const t=document.getElementById('toast'); t.textContent=m; t.className='toast'+(err?' err':''); setTimeout(()=>t.classList.add('hidden'),2500); }
+
+async function doLogin(){
+  const mobile=document.getElementById('loginMobile').value.trim();
+  const password=document.getElementById('loginPassword').value.trim();
+  const r=await API('login',{mobile,password});
+  if(!r.ok) return toast(r.msg,true);
+  currentUser=r.user;
+  if (currentUser.language) applyLang(currentUser.language);
+  document.getElementById('loginScreen').classList.add('hidden');
+  if(currentUser.role==='DRIVER'){ document.getElementById('driverApp').classList.remove('hidden'); await initDriver(); }
+  else { document.getElementById('adminApp').classList.remove('hidden'); await initAdmin(); }
+}
+function logout(){ currentUser=null; location.reload(); }
+
+/* PASSWORD */
+function openPasswordModal(){ document.getElementById('pwdModal').classList.remove('hidden'); }
+function closePasswordModal(){ document.getElementById('pwdModal').classList.add('hidden'); document.getElementById('oldPwd').value=''; document.getElementById('newPwd').value=''; }
+async function changeMyPassword(){
+  const oldPassword=document.getElementById('oldPwd').value.trim(), newPassword=document.getElementById('newPwd').value.trim();
+  if(!oldPassword||!newPassword) return toast('Fill both',true);
+  const r=await API('changeMyPassword',{mobile:currentUser.mobile,oldPassword,newPassword});
+  if(!r.ok) return toast(r.msg,true);
+  toast('Password changed ✅'); closePasswordModal();
+}
+
+/* DRIVER */
+async function initDriver(){
+  document.getElementById('driverNameBadge').textContent=currentUser.name;
+  document.getElementById('dDate').value=new Date().toISOString().slice(0,10);
+  const rv=await API('getVehicles'); vehiclesCache=rv.vehicles||[];
+  document.getElementById('dVehicle').innerHTML='<option value="">-- Select --</option>'+vehiclesCache.map(v=>`<option value="${v.number}">${v.number}</option>`).join('');
+  draft={}; resetForm(); renderMyTrips();
+}
+function resetForm(){
+  ['dStartKm','dStartPlace','dReachedPlace','dReachedTime','dUnloadPlace','dUnloadTime','dCloseKm','dClosePlace','dTripSheet','dShipper'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  ['startInfo','loadInfo','endInfo','usedKmInfo'].forEach(id=>document.getElementById(id).textContent='');
+  draft={};
+}
+function nowStr(){ return new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}); }
+function captureStart(){
+  const km=document.getElementById('dStartKm').value, pl=document.getElementById('dStartPlace').value.trim();
+  if(!km||!pl) return toast('Enter start KM & place',true);
+  draft.startingKm=km; draft.startingPlace=pl; draft.startingDate=document.getElementById('dDate').value; draft.startingTime=nowStr();
+  document.getElementById('startInfo').textContent='✅ '+draft.startingTime;
+}
+function captureReached(){
+  const company=document.getElementById('dReachedPlace').value.trim();
+  if(!company) return toast('Enter company name',true);
+  draft.reachedPlace=company; draft.reachedTime=nowStr();
+  document.getElementById('dReachedTime').value=draft.reachedTime;
+}
+function captureLoadStart(){
+  draft.loadStartTime=nowStr();
+  document.getElementById('loadInfo').textContent='✅ LOAD started: '+draft.loadStartTime;
+}
+function captureUnload(){
+  const place=document.getElementById('dUnloadPlace').value.trim();
+  if(!place) return toast('Enter unloading place',true);
+  draft.unloadPlace=place; draft.unloadTime=nowStr();
+  document.getElementById('dUnloadTime').value=draft.unloadTime;
+}
+function captureEnd(){
+  const km=document.getElementById('dCloseKm').value, pl=document.getElementById('dClosePlace').value.trim();
+  if(!km||!pl) return toast('Enter closing KM & place',true);
+  draft.closingKm=km; draft.closingPlace=pl; draft.closingDate=document.getElementById('dDate').value; draft.closingTime=nowStr();
+  document.getElementById('endInfo').textContent='✅ '+draft.closingTime;
+  const used=Number(km)-Number(draft.startingKm||0);
+  if(used>0) document.getElementById('usedKmInfo').textContent='🚚 Used KM: '+used;
+}
+async function getGPS(id){
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const {latitude:la,longitude:lo}=pos.coords;
+    try{ const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${la}&lon=${lo}`); const j=await r.json(); document.getElementById(id).value=j.display_name||`${la},${lo}`; }
+    catch{ document.getElementById(id).value=`${la},${lo}`; }
+  });
+}
+async function submitTrip(){
+  if(!draft.startingKm) return toast('Capture START first',true);
+  if(!draft.closingTime) return toast('Capture END first',true);
+  const tripData={
+    date:document.getElementById('dDate').value, tripSheetNo:document.getElementById('dTripSheet').value,
+    shipperName:document.getElementById('dShipper').value.trim(), vehicleNo:document.getElementById('dVehicle').value,
+    startingDate:draft.startingDate, startingTime:draft.startingTime,
+    closingDate:draft.closingDate, closingTime:draft.closingTime,
+    startingKm:draft.startingKm, closingKm:draft.closingKm,
+    startingPlace:draft.startingPlace, closingPlace:draft.closingPlace,
+    reachedPlace:draft.reachedPlace||'', reachedTime:draft.reachedTime||'',
+    loadStartTime:draft.loadStartTime||'',
+    unloadPlace:draft.unloadPlace||'', unloadTime:draft.unloadTime||'',
+    mobile:currentUser.mobile
+  };
+  if(!tripData.shipperName||!tripData.vehicleNo) return toast('Fill Shipper & Vehicle',true);
+  const r=await API('submitTrip',tripData);
+  if(!r.ok) return toast(r.msg,true);
+  toast('Trip COMPLETED ✅');
+  resetForm(); renderMyTrips();
+}
+async function addSecondLoad(){
+  if(!draft.startingKm||!draft.closingTime) return toast('Complete current load first',true);
+  await submitTrip();
+  toast('Load 1 closed. Add Load 2 ✅');
+}
+async function renderMyTrips(){
+  const r=await API('getMyTrips',{mobile:currentUser.mobile});
+  const trips=(r.trips||[]).slice(-10).reverse();
+  if(!trips.length){ document.getElementById('myTrips').innerHTML='<p class="small">No trips yet</p>'; return; }
+  let h='<table><tr><th>Date</th><th>Sheet</th><th>Shipper</th><th>Vehicle</th><th>Start KM</th><th>Close KM</th><th>Used</th><th>Status</th></tr>';
+  trips.forEach(t=>{
+    const st=t.Status||'ACTIVE';
+    h+=`<tr><td>${fmtDate(t.Date)}</td><td>${t.TripSheetNo||'-'}</td><td>${t.ShipperName||'-'}</td><td>${t.VehicleNo||'-'}</td><td>${t.StartingKM||'-'}</td><td>${t.ClosingKM||'-'}</td><td>${t.UsedKM||'-'}</td><td><span class="pill ${st==='ACTIVE'?'amber':'green'}">${st}</span></td></tr>`;
+  });
+  document.getElementById('myTrips').innerHTML=h+'</table>';
+}
+function fmtDate(d){ if(!d) return ''; const s=String(d); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4) : s; }
+
+/* ADMIN */
+async function initAdmin(){
+  document.getElementById('adminRole').textContent=currentUser.role;
+  document.getElementById('adminName').textContent=currentUser.name;
+  if(currentUser.role==='SUPERADMIN') document.getElementById('managerOption').classList.remove('hidden');
+  await renderLive(); await loadVehicles(); await loadUsers();
+}
+function showAdminTab(tab,btn){
+  document.querySelectorAll('#adminApp .tabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['live','vehicles','users','reports'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden',t!==tab));
+  if(tab==='reports'){ const today=new Date().toISOString().slice(0,10); document.getElementById('repFrom').value=today; document.getElementById('repTo').value=today; loadReport(); }
+}
+async function renderLive(){
+  const r=await API('getDashboard',{mobile:currentUser.mobile}); if(!r.ok) return;
+  document.getElementById('statVehicles').textContent=r.vehiclesCount;
+  document.getElementById('statDrivers').textContent=r.driversCount;
+  document.getElementById('statActive').textContent=r.active;
+  const trips=r.todayTrips||[];
+  if(!trips.length){ document.getElementById('liveTable').innerHTML='<p class="small">No trips today</p>'; return; }
+  let h='<table><tr><th>Vehicle</th><th>Driver</th><th>Shipper</th><th>Start KM</th><th>Close KM</th><th>Start</th><th>End</th><th>Status</th></tr>';
+  trips.reverse().forEach(t=>{
+    const st=t.Status||(t.ClosingTime?'COMPLETED':'ACTIVE');
+    h+=`<tr><td>${t.VehicleNo}</td><td>${t.DriverName}</td><td>${t.ShipperName}</td><td>${t.StartingKM||'-'}</td><td>${t.ClosingKM||'-'}</td><td>${t.StartingTime||'-'}</td><td>${t.ClosingTime||'-'}</td><td><span class="pill ${st==='ACTIVE'?'amber':'green'}">${st}</span></td></tr>`;
+  });
+  document.getElementById('liveTable').innerHTML=h+'</table>';
+}
+async function loadVehicles(){
+  const r=await API('getVehicles'); vehiclesCache=r.vehicles||[];
+  const r2=await API('getUsers',{mobile:currentUser.mobile});
+  usersCache=(r2.users||[]).filter(u=>u.role==='DRIVER');
+  document.getElementById('vDriver').innerHTML='<option value="">-- None --</option>'+usersCache.map(u=>`<option value="${u.mobile}">${u.name}</option>`).join('');
+  let h='<table><tr><th>Vehicle</th><th>Driver</th><th>Status</th><th>Actions</th></tr>';
+  vehiclesCache.forEach(v=>{
+    h+=`<tr><td>${v.number}</td><td>${v.driverMobile||'-'}</td><td>${v.status}</td>
+      <td><button class="btn-ghost btn-sm" onclick='openEditVehicle("${v.id}","${v.number}","${v.driverMobile||''}","${v.status}")'>Edit</button>
+      <button class="btn-danger btn-sm" onclick="deleteVehicle('${v.id}')">Delete</button></td></tr>`;
+  });
+  document.getElementById('vehicleList').innerHTML=vehiclesCache.length?h+'</table>':'<p class="small">No vehicles yet</p>';
+}
+async function addVehicle(){
+  const num=document.getElementById('vNum').value.trim(); if(!num) return toast('Enter vehicle',true);
+  const r=await API('addVehicle',{mobile:currentUser.mobile,vehicleNo:num,driverMobile:document.getElementById('vDriver').value});
+  if(!r.ok) return toast(r.msg,true); toast('Added ✅'); document.getElementById('vNum').value=''; loadVehicles();
+}
+function openEditVehicle(id,num,driver,status){
+  document.getElementById('evId').value=id; document.getElementById('evNum').value=num;
+  document.getElementById('evDriver').value=driver; document.getElementById('evStatus').value=status;
+  document.getElementById('editVehicleModal').classList.remove('hidden');
+}
+function closeEditVehicle(){ document.getElementById('editVehicleModal').classList.add('hidden'); }
+async function saveEditVehicle(){
+  const r=await API('updateVehicle',{mobile:currentUser.mobile,vehicleId:document.getElementById('evId').value,vehicleNo:document.getElementById('evNum').value.trim(),driverMobile:document.getElementById('evDriver').value.trim(),status:document.getElementById('evStatus').value});
+  if(!r.ok) return toast(r.msg,true);
+  toast('Updated ✅'); closeEditVehicle(); loadVehicles();
+}
+async function deleteVehicle(id){
+  if(!confirm('Delete this vehicle?')) return;
+  const r=await API('deleteVehicle',{mobile:currentUser.mobile,vehicleId:id});
+  if(!r.ok) return toast(r.msg,true); toast('Deleted ✅'); loadVehicles();
+}
+async function loadUsers(){
+  const r=await API('getUsers',{mobile:currentUser.mobile}); if(!r.ok) return;
+  usersCache=r.users||[];
+  let h='<table><tr><th>Name</th><th>Mobile</th><th>Role</th><th>Status</th><th>Actions</th></tr>';
+  usersCache.forEach(u=>{
+    const canEdit = !(u.role==='SUPERADMIN') && !(currentUser.role==='MANAGER' && u.role==='MANAGER');
+    h+=`<tr><td>${u.name}</td><td>${u.mobile}</td><td>${u.role}</td><td>${u.status}</td>
+      <td>${canEdit ? `<button class="btn-ghost btn-sm" onclick='openEditUser("${u.id}","${u.name}","${u.mobile}","${u.status}")'>Edit</button> <button class="btn-danger btn-sm" onclick="deleteUser('${u.id}')">Delete</button>` : '-'}</td></tr>`;
+  });
+  document.getElementById('userList').innerHTML=h+'</table>';
+}
+async function addUser(){
+  const name=document.getElementById('uName').value.trim(), mobile=document.getElementById('uMobile').value.trim(),
+        password=document.getElementById('uPassword').value.trim(), role=document.getElementById('uRole').value;
+  if(!name||!mobile||!password) return toast('Fill all',true);
+  const r=await API('addUser',{mobile:currentUser.mobile,newName:name,newMobile:mobile,newPassword:password,role});
+  if(!r.ok) return toast(r.msg,true); toast('User added ✅');
+  document.getElementById('uName').value=''; document.getElementById('uMobile').value=''; document.getElementById('uPassword').value=''; loadUsers();
+}
+function openEditUser(id,name,mobile,status){
+  document.getElementById('euId').value=id; document.getElementById('euName').value=name;
+  document.getElementById('euMobile').value=mobile; document.getElementById('euPassword').value='';
+  document.getElementById('euStatus').value=status;
+  document.getElementById('editUserModal').classList.remove('hidden');
+}
+function closeEditUser(){ document.getElementById('editUserModal').classList.add('hidden'); }
+async function saveEditUser(){
+  const r=await API('updateUser',{mobile:currentUser.mobile,userId:document.getElementById('euId').value,newName:document.getElementById('euName').value.trim(),newMobile:document.getElementById('euMobile').value.trim(),newPassword:document.getElementById('euPassword').value.trim(),status:document.getElementById('euStatus').value});
+  if(!r.ok) return toast(r.msg,true);
+  toast('Updated ✅'); closeEditUser(); loadUsers();
+}
+async function deleteUser(id){
+  if(!confirm('Delete this user?')) return;
+  const r=await API('deleteUser',{mobile:currentUser.mobile,userId:id});
+  if(!r.ok) return toast(r.msg,true); toast('Deleted ✅'); loadUsers();
+}
+async function loadReport(){
+  const from=document.getElementById('repFrom').value, to=document.getElementById('repTo').value;
+  if(!from||!to) return toast('Select dates',true);
+  const r=await API('getTrips',{mobile:currentUser.mobile,from,to});
+  if(!r.ok) return toast(r.msg,true);
+  reportData=r.trips||[];
+  if(!reportData.length){ document.getElementById('reportTable').innerHTML='<p class="small">No data</p>'; return; }
+  let h='<table><tr><th>Date</th><th>Sheet</th><th>Shipper</th><th>Vehicle</th><th>Start KM</th><th>Close KM</th><th>Used KM</th><th>Driver</th><th>Status</th></tr>';
+  reportData.forEach(t=>{
+    const st=t.ClosingTime?'COMPLETED':'ACTIVE';
+    h+=`<tr><td>${fmtDate(t.Date)}</td><td>${t.TripSheetNo||''}</td><td>${t.ShipperName||''}</td><td>${t.VehicleNo||''}</td><td>${t.StartingKM||''}</td><td>${t.ClosingKM||''}</td><td>${t.UsedKM||''}</td><td>${t.DriverName||''}</td><td>${st}</td></tr>`;
+  });
+  document.getElementById('reportTable').innerHTML=h+'</table>';
+}
+function exportExcel(){
+  if(!reportData.length) return toast('Load first',true);
+  const rows=reportData.map(t=>({
+    'DATE':fmtDate(t.Date),'TRIP SHEET NO':t.TripSheetNo,'SHIPPER NAME':t.ShipperName,'VEHICLE NO':t.VehicleNo,
+    'STARTING DATE':fmtDate(t.StartingDate),'STARTING TIME':t.StartingTime,'CLOSING DATE':fmtDate(t.ClosingDate),
+    'CLOSING TIME':t.ClosingTime,'STARTING KM':t.StartingKM,'CLOSING KM':t.ClosingKM,'USED KM':t.UsedKM,
+    'STARTING PLACE':t.StartingPlace,'CLOSING PLACE':t.ClosingPlace,'DRIVER NAME':t.DriverName,
+    'STATUS':t.ClosingTime?'COMPLETED':'ACTIVE'
+  }));
+  const ws=XLSX.utils.json_to_sheet(rows), wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'SPEEDEL_TRIP_LOG');
+  XLSX.writeFile(wb,`SPEEDEL_TRIP_LOG_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+function exportPDF(){
+  if(!reportData.length) return toast('Load first',true);
+  const {jsPDF}=window.jspdf, doc=new jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
+  doc.text('SPEEDEL TRIP LOG — Daily Sales Report',30,30);
+  const head=[['DATE','SHEET','SHIPPER','VEHICLE','START TIME','CLOSE TIME','START KM','CLOSE KM','USED KM','DRIVER','STATUS']];
+  const body=reportData.map(t=>[fmtDate(t.Date),t.TripSheetNo||'',t.ShipperName||'',t.VehicleNo||'',t.StartingTime||'',t.ClosingTime||'',t.StartingKM||'',t.ClosingKM||'',t.UsedKM||'',t.DriverName||'',t.ClosingTime?'COMPLETED':'ACTIVE']);
+  doc.autoTable({head,body,startY:50,styles:{fontSize:7},headStyles:{fillColor:[56,189,248]}});
+  doc.save(`SPEEDEL_TRIP_LOG_${new Date().toISOString().slice(0,10)}.pdf`);
+}
+</script>
+</body>
+</html>
