@@ -36,6 +36,8 @@
   .badge{background:#334155;padding:4px 10px;border-radius:20px;font-size:12px;color:#94a3b8}
   .status-box{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:14px;margin:10px 0}
   .status-box.unload{border-color:#38bdf8;background:#0c4a6e}
+  .status-box.airport{border-color:#a855f7;background:#3b0764}
+  .status-box.weigh{border-color:#f59e0b;background:#422006}
   table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
   th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #334155}
   th{color:#94a3b8;font-size:11px;text-transform:uppercase}
@@ -56,6 +58,9 @@
   .modal{background:#1e293b;border-radius:14px;padding:20px;max-width:480px;width:100%;max-height:90vh;overflow:auto}
   .step{border-left:3px solid #38bdf8;padding-left:12px;margin:14px 0}
   .draft-banner{background:#422006;border:1px solid #f59e0b;color:#fde68a;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .photo-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .photo-thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #334155}
+  a{color:#38bdf8;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -153,6 +158,44 @@
       <label data-i18n="unloadTime">Unloading Time</label>
       <div class="row"><input id="dUnloadTime" readonly placeholder="Auto time">
         <button class="btn-success btn-sm" style="flex:0;min-width:70px" data-i18n="markBtn" onclick="captureUnload()">Mark</button></div>
+    </div>
+
+    <!-- STEP 4.5: AIRPORT PARKING PASS (OPTIONAL) -->
+    <div class="status-box airport">
+      <h2 style="text-align:left;color:#e9d5ff" data-i18n="airportTitle">✈️ Airport Parking Pass (Optional)</h2>
+      <div class="row">
+        <div><label data-i18n="passNo">Pass No</label><input id="dAirportPassNo" placeholder="Pass No" oninput="saveDraft()"></div>
+        <div><label data-i18n="passPlace">Pass Place</label><input id="dAirportPassPlace" placeholder="Airport" oninput="saveDraft()"></div>
+        <div><label data-i18n="passTime">Pass Time</label>
+          <div class="row"><input id="dAirportPassTime" readonly placeholder="Auto">
+            <button class="btn-success btn-sm" style="flex:0;min-width:60px" onclick="captureAirportTime()">Mark</button></div>
+        </div>
+      </div>
+      <label data-i18n="airportPhotos">Upload Pass Photos (Multiple)</label>
+      <input id="dAirportPhotos" type="file" accept="image/*" multiple onchange="previewPhotos(this,'airportThumbs','airportFiles')">
+      <div id="airportThumbs" class="photo-thumbs"></div>
+    </div>
+
+    <!-- STEP 4.8: TRUCK WEIGHMENT -->
+    <div class="status-box weigh">
+      <h2 style="text-align:left;color:#fde68a" data-i18n="weighTitle">⚖️ Truck Weighment</h2>
+      <div class="row">
+        <div><label data-i18n="weight">Weight (Tons/KG)</label><input id="dWeighWeight" placeholder="e.g. 12.5" oninput="saveDraft()"></div>
+        <div><label data-i18n="slipNo">Slip / Bill No</label><input id="dWeighSlipNo" placeholder="Slip No" oninput="saveDraft()"></div>
+      </div>
+      <div class="row">
+        <div><label data-i18n="weighPlace">Weighment Place</label>
+          <div class="row"><input id="dWeighPlace" placeholder="Type or GPS" oninput="saveDraft()">
+            <button class="btn-ghost btn-sm" style="flex:0;min-width:60px" onclick="getGPS('dWeighPlace')">📍</button></div>
+        </div>
+        <div><label data-i18n="weighTime">Weighment Time</label>
+          <div class="row"><input id="dWeighTime" readonly placeholder="Auto">
+            <button class="btn-success btn-sm" style="flex:0;min-width:60px" onclick="captureWeighTime()">Mark</button></div>
+        </div>
+      </div>
+      <label data-i18n="weighPhotos">Upload Weighment Slip Photos (Multiple)</label>
+      <input id="dWeighPhotos" type="file" accept="image/*" multiple onchange="previewPhotos(this,'weighThumbs','weighFiles')">
+      <div id="weighThumbs" class="photo-thumbs"></div>
     </div>
 
     <!-- STEP 5: END -->
@@ -256,51 +299,10 @@
   </div>
 </div>
 
-<!-- PASSWORD MODAL -->
-<div id="pwdModal" class="modal-bg hidden">
-  <div class="modal">
-    <h2 style="text-align:left;color:#38bdf8;margin-bottom:12px">🔑 Change My Password</h2>
-    <label>Old Password</label><input id="oldPwd" type="password">
-    <label>New Password</label><input id="newPwd" type="password">
-    <div class="row" style="margin-top:14px">
-      <button class="btn-ghost" onclick="closePasswordModal()">Cancel</button>
-      <button class="btn-primary" style="margin:0" onclick="changeMyPassword()">Update</button>
-    </div>
-  </div>
-</div>
-
-<!-- EDIT USER MODAL -->
-<div id="editUserModal" class="modal-bg hidden">
-  <div class="modal">
-    <h2 style="text-align:left;color:#38bdf8;margin-bottom:12px">✏️ Edit User</h2>
-    <input type="hidden" id="euId">
-    <label>Name</label><input id="euName">
-    <label>Mobile</label><input id="euMobile" type="tel">
-    <label>New Password (blank = keep)</label><input id="euPassword" type="password">
-    <label>Status</label>
-    <select id="euStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select>
-    <div class="row" style="margin-top:14px">
-      <button class="btn-ghost" onclick="closeEditUser()">Cancel</button>
-      <button class="btn-primary" style="margin:0" onclick="saveEditUser()">Save</button>
-    </div>
-  </div>
-</div>
-
-<!-- EDIT VEHICLE MODAL -->
-<div id="editVehicleModal" class="modal-bg hidden">
-  <div class="modal">
-    <h2 style="text-align:left;color:#38bdf8;margin-bottom:12px">✏️ Edit Vehicle</h2>
-    <input type="hidden" id="evId">
-    <label>Vehicle No</label><input id="evNum">
-    <label>Driver Mobile</label><input id="evDriver">
-    <label>Status</label>
-    <select id="evStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select>
-    <div class="row" style="margin-top:14px">
-      <button class="btn-ghost" onclick="closeEditVehicle()">Cancel</button>
-      <button class="btn-primary" style="margin:0" onclick="saveEditVehicle()">Save</button>
-    </div>
-  </div>
-</div>
+<!-- MODALS -->
+<div id="pwdModal" class="modal-bg hidden"><div class="modal"><h2 style="text-align:left;color:#38bdf8;margin-bottom:12px">🔑 Change My Password</h2><label>Old Password</label><input id="oldPwd" type="password"><label>New Password</label><input id="newPwd" type="password"><div class="row" style="margin-top:14px"><button class="btn-ghost" onclick="closePasswordModal()">Cancel</button><button class="btn-primary" style="margin:0" onclick="changeMyPassword()">Update</button></div></div></div>
+<div id="editUserModal" class="modal-bg hidden"><div class="modal"><h2 style="text-align:left;color:#38bdf8;margin-bottom:12px">✏️ Edit User</h2><input type="hidden" id="euId"><label>Name</label><input id="euName"><label>Mobile</label><input id="euMobile" type="tel"><label>New Password (blank = keep)</label><input id="euPassword" type="password"><label>Status</label><select id="euStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select><div class="row" style="margin-top:14px"><button class="btn-ghost" onclick="closeEditUser()">Cancel</button><button class="btn-primary" style="margin:0" onclick="saveEditUser()">Save</button></div></div></div>
+<div id="editVehicleModal" class="modal-bg hidden"><div class="modal"><h2 style="text-align:left;color:#38bdf8;margin-bottom:12px">✏️ Edit Vehicle</h2><input type="hidden" id="evId"><label>Vehicle No</label><input id="evNum"><label>Driver Mobile</label><input id="evDriver"><label>Status</label><select id="evStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select><div class="row" style="margin-top:14px"><button class="btn-ghost" onclick="closeEditVehicle()">Cancel</button><button class="btn-primary" style="margin:0" onclick="saveEditVehicle()">Save</button></div></div></div>
 
 <div id="toast" class="toast hidden"></div>
 
@@ -312,8 +314,8 @@ const API = async (action, params={}) => {
 };
 
 let currentUser = null, vehiclesCache = [], usersCache = [], reportData = [], draft = {}, lang = 'en';
+let airportFiles = [], weighFiles = [];
 
-/* ===== DRAFT STORAGE (survives network/browser close/logout) ===== */
 function draftKey(){ return currentUser ? ('speedel_draft_' + currentUser.mobile) : null; }
 function saveDraft(){
   if (!currentUser) return;
@@ -323,6 +325,8 @@ function saveDraft(){
     startInfo: txt('startInfo'), dReachedPlace: val('dReachedPlace'), dReachedTime: val('dReachedTime'),
     dTripType: val('dTripType'), loadInfo: txt('loadInfo'),
     dUnloadPlace: val('dUnloadPlace'), dUnloadTime: val('dUnloadTime'),
+    dAirportPassNo: val('dAirportPassNo'), dAirportPassPlace: val('dAirportPassPlace'), dAirportPassTime: val('dAirportPassTime'),
+    dWeighWeight: val('dWeighWeight'), dWeighSlipNo: val('dWeighSlipNo'), dWeighPlace: val('dWeighPlace'), dWeighTime: val('dWeighTime'),
     dCloseKm: val('dCloseKm'), dClosePlace: val('dClosePlace'), endInfo: txt('endInfo'), usedKmInfo: txt('usedKmInfo'),
     draftObj: draft
   };
@@ -335,28 +339,41 @@ function loadDraft(){
   try {
     const d = JSON.parse(raw);
     if (!d) return;
-    // Only restore if something meaningful was entered
     const hasData = d.dStartKm || d.dStartPlace || d.dVehicle || d.dShipper || (d.draftObj && d.draftObj.startingTime);
     if (!hasData) return;
     document.getElementById('draftBanner').classList.remove('hidden');
-    ['dDate','dTripSheet','dShipper','dVehicle','dStartKm','dStartPlace','startInfo','dReachedPlace','dReachedTime','dTripType','loadInfo','dUnloadPlace','dUnloadTime','dCloseKm','dClosePlace','endInfo','usedKmInfo'].forEach(k=>{
+    ['dDate','dTripSheet','dShipper','dVehicle','dStartKm','dStartPlace','startInfo','dReachedPlace','dReachedTime','dTripType','loadInfo','dUnloadPlace','dUnloadTime','dAirportPassNo','dAirportPassPlace','dAirportPassTime','dWeighWeight','dWeighSlipNo','dWeighPlace','dWeighTime','dCloseKm','dClosePlace','endInfo','usedKmInfo'].forEach(k=>{
       const el = document.getElementById(k);
       if (el && d[k] !== undefined && d[k] !== null) el.value = d[k];
     });
     draft = d.draftObj || {};
   } catch(e){}
 }
-function clearDraft(){
-  if (!currentUser) return;
-  localStorage.removeItem(draftKey());
-  document.getElementById('draftBanner').classList.add('hidden');
-}
-function clearDraftConfirm(){
-  if (!confirm('Clear saved trip draft?')) return;
-  clearDraft(); resetForm();
-}
+function clearDraft(){ if (!currentUser) return; localStorage.removeItem(draftKey()); document.getElementById('draftBanner').classList.add('hidden'); }
+function clearDraftConfirm(){ if (!confirm('Clear saved trip draft?')) return; clearDraft(); resetForm(); }
 function val(id){ const el=document.getElementById(id); return el?el.value:''; }
 function txt(id){ const el=document.getElementById(id); return el?el.textContent:''; }
+
+/* ===== PHOTO PREVIEW & UPLOAD ===== */
+function previewPhotos(input, thumbId, bucket){
+  const files = Array.from(input.files || []);
+  const bucketArr = bucket==='airportFiles' ? airportFiles : weighFiles;
+  files.forEach(f=>{
+    const reader = new FileReader();
+    reader.onload = e => {
+      bucketArr.push({ name: f.name, dataUrl: e.target.result });
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      document.getElementById(thumbId).appendChild(img);
+    };
+    reader.readAsDataURL(f);
+  });
+}
+async function uploadBucket(bucketArr, prefix, vehicleNo){
+  if (!bucketArr.length) return [];
+  const r = await API('uploadPhotos', { files: bucketArr, prefix, vehicleNo });
+  return (r && r.urls) ? r.urls : [];
+}
 
 const I18N = {
   en: {
@@ -365,26 +382,32 @@ const I18N = {
     step2:'2. Company Reached', companyName:'Company Name', reachedTime:'Reached Time', markBtn:'Mark',
     step3:'3. LOAD Started', tripType:'Trip Type', load:'LOAD', loadStartBtn:'▶ LOAD START',
     step4:'4. Unloading', unloadPlace:'Unloading Location', unloadTime:'Unloading Time',
+    airportTitle:'✈️ Airport Parking Pass (Optional)', passNo:'Pass No', passPlace:'Pass Place', passTime:'Pass Time', airportPhotos:'Upload Pass Photos (Multiple)',
+    weighTitle:'⚖️ Truck Weighment', weight:'Weight (Tons/KG)', slipNo:'Slip / Bill No', weighPlace:'Weighment Place', weighTime:'Weighment Time', weighPhotos:'Upload Weighment Slip Photos (Multiple)',
     step5:'5. End Trip', closeKm:'Closing KM', closePlace:'Closing Place', endBtn:'⏹ END',
     submit:'✅ SUBMIT TRIP (COMPLETED)', secondLoad:'➕ ADD SECOND LOAD TODAY', myTrips:'📋 My Recent Trips',
     password:'🔑 Password', logout:'Logout'
   },
   ta: {
-    appTitle:'🚚 ஸ்பீடல் டிரிப் லாக்', date:'தேதி', tripSheet:'டிரிப் ஷீட் எண்', vehicle:'வாகன எண்', shipper:'சிப்பர் / வாடிக்கையாளர்',
+    appTitle:'🚚 ஸ்பீடல் டிரிப் லாக்', date:'தேதி', tripSheet:'டிரிப் ஷீட் எண்', vehicle:'வாகன எண்', shipper:'சிப்பர்',
     step1:'1. வாகனம் தொடங்கு', startKm:'தொடக்க KM', startPlace:'தொடக்க இடம்', startBtn:'▶ தொடங்கு',
     step2:'2. நிறுவனம் அடைந்தது', companyName:'நிறுவனம் பெயர்', reachedTime:'அடைந்த நேரம்', markBtn:'குறி',
     step3:'3. லோட் தொடங்கியது', tripType:'டிரிப் வகை', load:'லோட்', loadStartBtn:'▶ லோட் தொடங்கு',
     step4:'4. இறக்குதல்', unloadPlace:'இறக்கும் இடம்', unloadTime:'இறக்கும் நேரம்',
+    airportTitle:'✈️ விமான நிலைய பாஸ் (விருப்பம்)', passNo:'பாஸ் எண்', passPlace:'பாஸ் இடம்', passTime:'பாஸ் நேரம்', airportPhotos:'பாஸ் புகைப்படங்கள் பதிவேற்று',
+    weighTitle:'⚖️ டிரக் எடை', weight:'எடை', slipNo:'சீட்டு எண்', weighPlace:'எடை இடம்', weighTime:'எடை நேரம்', weighPhotos:'எடை சீட்டு புகைப்படங்கள்',
     step5:'5. டிரிப் முடிவு', closeKm:'முடிவு KM', closePlace:'முடிவு இடம்', endBtn:'⏹ முடி',
     submit:'✅ சமர்ப்பி (COMPLETED)', secondLoad:'➕ இரண்டாவது லோட்', myTrips:'📋 என் டிரிப்கள்',
     password:'🔑 கடவுச்சொல்', logout:'வெளியேறு'
   },
   te: {
-    appTitle:'🚚 స్పీడెల్ ట్రిప్ లాగ్', date:'తేదీ', tripSheet:'ట్రిప్ షీట్ నంబర్', vehicle:'వాహన నంబర్', shipper:'షిప్పర్ / కస్టమర్',
+    appTitle:'🚚 స్పీడెల్ ట్రిప్ లాగ్', date:'తేదీ', tripSheet:'ట్రిప్ షీట్ నంబర్', vehicle:'వాహన నంబర్', shipper:'షిప్పర్',
     step1:'1. వాహనం ప్రారంభం', startKm:'ప్రారంభ KM', startPlace:'ప్రారంభ స్థలం', startBtn:'▶ ప్రారంభించు',
     step2:'2. కంపెనీ చేరుకున్నారు', companyName:'కంపెనీ పేరు', reachedTime:'చేరుకున్న సమయం', markBtn:'మార్క్',
     step3:'3. లోడ్ ప్రారంభం', tripType:'ట్రిప్ రకం', load:'లోడ్', loadStartBtn:'▶ లోడ్ ప్రారంభించు',
     step4:'4. అన్‌లోడింగ్', unloadPlace:'అన్‌లోడ్ స్థలం', unloadTime:'అన్‌లోడ్ సమయం',
+    airportTitle:'✈️ ఎయిర్‌పోర్ట్ పాస్ (ఐచ్ఛికం)', passNo:'పాస్ నం', passPlace:'పాస్ స్థలం', passTime:'పాస్ సమయం', airportPhotos:'పాస్ ఫోటోలు అప్‌లోడ్',
+    weighTitle:'⚖️ ట్రక్ వెయిట్‌మెంట్', weight:'బరువు', slipNo:'స్లిప్ నం', weighPlace:'వెయిట్‌మెంట్ స్థలం', weighTime:'వెయిట్‌మెంట్ సమయం', weighPhotos:'వెయిట్‌మెంట్ ఫోటోలు',
     step5:'5. ట్రిప్ ముగింపు', closeKm:'ముగింపు KM', closePlace:'ముగింపు స్థలం', endBtn:'⏹ ముగించు',
     submit:'✅ సమర్పించు (COMPLETED)', secondLoad:'➕ రెండో లోడ్', myTrips:'📋 నా ట్రిప్‌లు',
     password:'🔑 పాస్‌వర్డ్', logout:'లాగ్అవుట్'
@@ -403,10 +426,7 @@ function applyLang(l) {
     }
   });
 }
-function setLang(l) {
-  applyLang(l);
-  if (currentUser) API('updateLanguage', {mobile: currentUser.mobile, language: l});
-}
+function setLang(l) { applyLang(l); if (currentUser) API('updateLanguage', {mobile: currentUser.mobile, language: l}); }
 applyLang(localStorage.getItem('speedel_lang') || 'en');
 
 function toast(m,err){ const t=document.getElementById('toast'); t.textContent=m; t.className='toast'+(err?' err':''); setTimeout(()=>t.classList.add('hidden'),2500); }
@@ -438,56 +458,51 @@ async function changeMyPassword(){
 /* DRIVER */
 async function initDriver(){
   document.getElementById('driverNameBadge').textContent=currentUser.name;
-  const today=new Date().toISOString().slice(0,10);
-  document.getElementById('dDate').value=today;
+  document.getElementById('dDate').value=new Date().toISOString().slice(0,10);
   const rv=await API('getVehicles'); vehiclesCache=rv.vehicles||[];
   document.getElementById('dVehicle').innerHTML='<option value="">-- Select --</option>'+vehiclesCache.map(v=>`<option value="${v.number}">${v.number}</option>`).join('');
-  resetForm();
-  loadDraft(); // ✅ Restore saved draft if any
-  renderMyTrips();
+  resetForm(); loadDraft(); renderMyTrips();
 }
 function resetForm(){
-  ['dStartKm','dStartPlace','dReachedPlace','dReachedTime','dUnloadPlace','dUnloadTime','dCloseKm','dClosePlace','dTripSheet','dShipper'].forEach(id=>{
+  ['dStartKm','dStartPlace','dReachedPlace','dReachedTime','dUnloadPlace','dUnloadTime','dAirportPassNo','dAirportPassPlace','dAirportPassTime','dWeighWeight','dWeighSlipNo','dWeighPlace','dWeighTime','dCloseKm','dClosePlace','dTripSheet','dShipper'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.value='';
   });
   ['startInfo','loadInfo','endInfo','usedKmInfo'].forEach(id=>document.getElementById(id).textContent='');
-  draft={};
+  document.getElementById('airportThumbs').innerHTML=''; document.getElementById('weighThumbs').innerHTML='';
+  airportFiles=[]; weighFiles=[]; draft={};
 }
 function nowStr(){ return new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}); }
 function captureStart(){
   const km=document.getElementById('dStartKm').value, pl=document.getElementById('dStartPlace').value.trim();
   if(!km||!pl) return toast('Enter start KM & place',true);
   draft.startingKm=km; draft.startingPlace=pl; draft.startingDate=document.getElementById('dDate').value; draft.startingTime=nowStr();
-  document.getElementById('startInfo').textContent='✅ '+draft.startingTime;
-  saveDraft();
+  document.getElementById('startInfo').textContent='✅ '+draft.startingTime; saveDraft();
 }
 function captureReached(){
   const company=document.getElementById('dReachedPlace').value.trim();
   if(!company) return toast('Enter company name',true);
   draft.reachedPlace=company; draft.reachedTime=nowStr();
-  document.getElementById('dReachedTime').value=draft.reachedTime;
-  saveDraft();
+  document.getElementById('dReachedTime').value=draft.reachedTime; saveDraft();
 }
 function captureLoadStart(){
   draft.loadStartTime=nowStr();
-  document.getElementById('loadInfo').textContent='✅ LOAD started: '+draft.loadStartTime;
-  saveDraft();
+  document.getElementById('loadInfo').textContent='✅ LOAD started: '+draft.loadStartTime; saveDraft();
 }
 function captureUnload(){
   const place=document.getElementById('dUnloadPlace').value.trim();
   if(!place) return toast('Enter unloading place',true);
   draft.unloadPlace=place; draft.unloadTime=nowStr();
-  document.getElementById('dUnloadTime').value=draft.unloadTime;
-  saveDraft();
+  document.getElementById('dUnloadTime').value=draft.unloadTime; saveDraft();
 }
+function captureAirportTime(){ draft.airportPassTime=nowStr(); document.getElementById('dAirportPassTime').value=draft.airportPassTime; saveDraft(); }
+function captureWeighTime(){ draft.weighmentTime=nowStr(); document.getElementById('dWeighTime').value=draft.weighmentTime; saveDraft(); }
 function captureEnd(){
   const km=document.getElementById('dCloseKm').value, pl=document.getElementById('dClosePlace').value.trim();
   if(!km||!pl) return toast('Enter closing KM & place',true);
   draft.closingKm=km; draft.closingPlace=pl; draft.closingDate=document.getElementById('dDate').value; draft.closingTime=nowStr();
   document.getElementById('endInfo').textContent='✅ '+draft.closingTime;
   const used=Number(km)-Number(draft.startingKm||0);
-  if(used>0) document.getElementById('usedKmInfo').textContent='🚚 Used KM: '+used;
-  saveDraft();
+  if(used>0) document.getElementById('usedKmInfo').textContent='🚚 Used KM: '+used; saveDraft();
 }
 async function getGPS(id){
   navigator.geolocation.getCurrentPosition(async pos=>{
@@ -500,9 +515,14 @@ async function getGPS(id){
 async function submitTrip(){
   if(!draft.startingKm) return toast('Capture START first',true);
   if(!draft.closingTime) return toast('Capture END first',true);
+  const shipper=document.getElementById('dShipper').value.trim(), vehicleNo=document.getElementById('dVehicle').value;
+  if(!shipper||!vehicleNo) return toast('Fill Shipper & Vehicle',true);
+  toast('Uploading photos...');
+  const airportUrls = await uploadBucket(airportFiles, 'AIRPORT', vehicleNo);
+  const weighUrls = await uploadBucket(weighFiles, 'WEIGH', vehicleNo);
   const tripData={
     date:document.getElementById('dDate').value, tripSheetNo:document.getElementById('dTripSheet').value,
-    shipperName:document.getElementById('dShipper').value.trim(), vehicleNo:document.getElementById('dVehicle').value,
+    shipperName:shipper, vehicleNo:vehicleNo,
     startingDate:draft.startingDate, startingTime:draft.startingTime,
     closingDate:draft.closingDate, closingTime:draft.closingTime,
     startingKm:draft.startingKm, closingKm:draft.closingKm,
@@ -510,21 +530,23 @@ async function submitTrip(){
     reachedPlace:draft.reachedPlace||'', reachedTime:draft.reachedTime||'',
     loadStartTime:draft.loadStartTime||'',
     unloadPlace:draft.unloadPlace||'', unloadTime:draft.unloadTime||'',
+    airportPassNo:val('dAirportPassNo'), airportPassPlace:val('dAirportPassPlace'), airportPassTime:val('dAirportPassTime'), airportPhotos:airportUrls,
+    weighmentWeight:val('dWeighWeight'), weighmentSlipNo:val('dWeighSlipNo'), weighmentPlace:val('dWeighPlace'), weighmentTime:val('dWeighTime'), weighmentPhotos:weighUrls,
     mobile:currentUser.mobile
   };
-  if(!tripData.shipperName||!tripData.vehicleNo) return toast('Fill Shipper & Vehicle',true);
   const r=await API('submitTrip',tripData);
   if(!r.ok) return toast(r.msg,true);
   toast('Trip COMPLETED ✅');
-  clearDraft(); // ✅ Only now clear saved draft
-  resetForm();
-  document.getElementById('dDate').value=new Date().toISOString().slice(0,10);
-  renderMyTrips();
+  clearDraft(); resetForm(); document.getElementById('dDate').value=new Date().toISOString().slice(0,10); renderMyTrips();
 }
 async function addSecondLoad(){
   if(!draft.startingKm||!draft.closingTime) return toast('Complete current load first',true);
   await submitTrip();
   toast('Load 1 closed. Add Load 2 ✅');
+}
+function linkCell(s){
+  if(!s) return '';
+  return String(s).split(',').filter(x=>x.trim()).map(u=>`<a href="${u.trim()}" target="_blank">📷 View</a>`).join(' | ');
 }
 async function renderMyTrips(){
   const r=await API('getMyTrips',{mobile:currentUser.mobile});
@@ -559,10 +581,10 @@ async function renderLive(){
   document.getElementById('statActive').textContent=r.active;
   const trips=r.todayTrips||[];
   if(!trips.length){ document.getElementById('liveTable').innerHTML='<p class="small">No trips today</p>'; return; }
-  let h='<table><tr><th>Vehicle</th><th>Driver</th><th>Shipper</th><th>Start KM</th><th>Close KM</th><th>Start</th><th>End</th><th>Status</th></tr>';
+  let h='<table><tr><th>Vehicle</th><th>Driver</th><th>Shipper</th><th>Start KM</th><th>Close KM</th><th>Start</th><th>End</th><th>Airport Pass</th><th>Weighment</th><th>Status</th></tr>';
   trips.reverse().forEach(t=>{
     const st=t.Status||(t.ClosingTime?'COMPLETED':'ACTIVE');
-    h+=`<tr><td>${t.VehicleNo}</td><td>${t.DriverName}</td><td>${t.ShipperName}</td><td>${t.StartingKM||'-'}</td><td>${t.ClosingKM||'-'}</td><td>${t.StartingTime||'-'}</td><td>${t.ClosingTime||'-'}</td><td><span class="pill ${st==='ACTIVE'?'amber':'green'}">${st}</span></td></tr>`;
+    h+=`<tr><td>${t.VehicleNo}</td><td>${t.DriverName}</td><td>${t.ShipperName}</td><td>${t.StartingKM||'-'}</td><td>${t.ClosingKM||'-'}</td><td>${t.StartingTime||'-'}</td><td>${t.ClosingTime||'-'}</td><td>${t.AirportPassNo||'-'}<br>${linkCell(t.AirportPhotos)}</td><td>${t.WeighmentWeight||'-'}<br>${linkCell(t.WeighmentPhotos)}</td><td><span class="pill ${st==='ACTIVE'?'amber':'green'}">${st}</span></td></tr>`;
   });
   document.getElementById('liveTable').innerHTML=h+'</table>';
 }
@@ -643,10 +665,10 @@ async function loadReport(){
   if(!r.ok) return toast(r.msg,true);
   reportData=r.trips||[];
   if(!reportData.length){ document.getElementById('reportTable').innerHTML='<p class="small">No data</p>'; return; }
-  let h='<table><tr><th>Date</th><th>Sheet</th><th>Shipper</th><th>Vehicle</th><th>Start KM</th><th>Close KM</th><th>Used KM</th><th>Driver</th><th>Status</th></tr>';
+  let h='<table><tr><th>Date</th><th>Sheet</th><th>Shipper</th><th>Vehicle</th><th>Start KM</th><th>Close KM</th><th>Used KM</th><th>Driver</th><th>Airport Pass</th><th>Weighment</th><th>Status</th></tr>';
   reportData.forEach(t=>{
     const st=t.ClosingTime?'COMPLETED':'ACTIVE';
-    h+=`<tr><td>${fmtDate(t.Date)}</td><td>${t.TripSheetNo||''}</td><td>${t.ShipperName||''}</td><td>${t.VehicleNo||''}</td><td>${t.StartingKM||''}</td><td>${t.ClosingKM||''}</td><td>${t.UsedKM||''}</td><td>${t.DriverName||''}</td><td>${st}</td></tr>`;
+    h+=`<tr><td>${fmtDate(t.Date)}</td><td>${t.TripSheetNo||''}</td><td>${t.ShipperName||''}</td><td>${t.VehicleNo||''}</td><td>${t.StartingKM||''}</td><td>${t.ClosingKM||''}</td><td>${t.UsedKM||''}</td><td>${t.DriverName||''}</td><td>${t.AirportPassNo||'-'}<br>${linkCell(t.AirportPhotos)}</td><td>${t.WeighmentWeight||'-'}<br>${linkCell(t.WeighmentPhotos)}</td><td>${st}</td></tr>`;
   });
   document.getElementById('reportTable').innerHTML=h+'</table>';
 }
@@ -657,6 +679,9 @@ function exportExcel(){
     'STARTING DATE':fmtDate(t.StartingDate),'STARTING TIME':t.StartingTime,'CLOSING DATE':fmtDate(t.ClosingDate),
     'CLOSING TIME':t.ClosingTime,'STARTING KM':t.StartingKM,'CLOSING KM':t.ClosingKM,'USED KM':t.UsedKM,
     'STARTING PLACE':t.StartingPlace,'CLOSING PLACE':t.ClosingPlace,'DRIVER NAME':t.DriverName,
+    'AIRPORT PASS NO':t.AirportPassNo||'','AIRPORT PASS PLACE':t.AirportPassPlace||'','AIRPORT PASS TIME':t.AirportPassTime||'',
+    'AIRPORT PHOTOS':t.AirportPhotos||'','WEIGHMENT WEIGHT':t.WeighmentWeight||'','WEIGHMENT PLACE':t.WeighmentPlace||'',
+    'WEIGHMENT TIME':t.WeighmentTime||'','WEIGHMENT SLIP':t.WeighmentSlipNo||'','WEIGHMENT PHOTOS':t.WeighmentPhotos||'',
     'STATUS':t.ClosingTime?'COMPLETED':'ACTIVE'
   }));
   const ws=XLSX.utils.json_to_sheet(rows), wb=XLSX.utils.book_new();
@@ -667,9 +692,24 @@ function exportPDF(){
   if(!reportData.length) return toast('Load first',true);
   const {jsPDF}=window.jspdf, doc=new jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
   doc.text('SPEEDEL TRIP LOG — Daily Sales Report',30,30);
-  const head=[['DATE','SHEET','SHIPPER','VEHICLE','START TIME','CLOSE TIME','START KM','CLOSE KM','USED KM','DRIVER','STATUS']];
-  const body=reportData.map(t=>[fmtDate(t.Date),t.TripSheetNo||'',t.ShipperName||'',t.VehicleNo||'',t.StartingTime||'',t.ClosingTime||'',t.StartingKM||'',t.ClosingKM||'',t.UsedKM||'',t.DriverName||'',t.ClosingTime?'COMPLETED':'ACTIVE']);
-  doc.autoTable({head,body,startY:50,styles:{fontSize:7},headStyles:{fillColor:[56,189,248]}});
+  const head=[['DATE','SHEET','SHIPPER','VEHICLE','START TIME','CLOSE TIME','START KM','CLOSE KM','USED KM','DRIVER','PASS PHOTOS','WEIGH PHOTOS','STATUS']];
+  const body=reportData.map(t=>[
+    fmtDate(t.Date),t.TripSheetNo||'',t.ShipperName||'',t.VehicleNo||'',t.StartingTime||'',t.ClosingTime||'',
+    t.StartingKM||'',t.ClosingKM||'',t.UsedKM||'',t.DriverName||'',
+    t.AirportPhotos||'', t.WeighmentPhotos||'', t.ClosingTime?'COMPLETED':'ACTIVE'
+  ]);
+  doc.autoTable({
+    head, body, startY: 50, styles:{fontSize:6},
+    headStyles:{fillColor:[56,189,248]},
+    didDrawCell: function(data){
+      if (data.section === 'body' && (data.column.index === 10 || data.column.index === 11)) {
+        var raw = data.cell.raw;
+        if (raw && String(raw).startsWith('http')) {
+          doc.link(data.cell.x, data.cell.y, data.cell.width, data.cell.height, { url: String(raw).split(',')[0].trim() });
+        }
+      }
+    }
+  });
   doc.save(`SPEEDEL_TRIP_LOG_${new Date().toISOString().slice(0,10)}.pdf`);
 }
 </script>
